@@ -1,5 +1,5 @@
 // Network first, so a new upload shows up when online; cache is the offline fallback.
-const CACHE = 'shop-qr-v13';
+const CACHE = 'shop-qr-v18';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'qrcode.js', 'manifest.json',
   'images/shop.svg', 'images/empty.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

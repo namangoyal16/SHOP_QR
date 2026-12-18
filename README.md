@@ -15,4 +15,4 @@ Makes a UPI QR for a chosen account and amount. Installable, works offline.
 - Anyone opening your link gets their own empty copy and cannot see your accounts.
 - The admin login is fixed in `app.js` (ID plus a salted password hash). It is a counter lock, not strong security: the code is public, so a password can be guessed offline.
 - Credit cards cannot be blocked by the QR itself. Use a personal bank-linked UPI ID, or turn card acceptance off with your payment provider.
-- After editing files, raise the number in `shop-qr-v13` in `sw.js`.
+- After editing files, raise the number in `shop-qr-v18` in `sw.js`.
