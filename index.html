@@ -69,7 +69,16 @@
     <p class="note">No credit card payments: use a personal UPI ID linked to a bank account. For a business UPI ID, turn off credit card acceptance in your payment provider's app.</p>
     <label>Label<input id="label" placeholder="Shop current account" maxlength="40"></label>
     <label>Name on the account<input id="payee" placeholder="Name registered on the UPI ID" maxlength="60"></label>
-    <label>UPI ID<input id="vpa" placeholder="name@bank" autocapitalize="none" spellcheck="false"></label>
+    <fieldset class="modes"><legend>Receive money by</legend>
+      <label class="mode"><input type="radio" name="mode" value="upi" checked><span>UPI ID</span></label>
+      <label class="mode"><input type="radio" name="mode" value="bank"><span>Bank account</span></label>
+    </fieldset>
+    <label id="upiBox">UPI ID<input id="vpa" placeholder="name@bank" autocapitalize="none" spellcheck="false"></label>
+    <div id="bankBox" hidden>
+      <label>Account number<input id="acctNo" inputmode="numeric" autocomplete="off" placeholder="9 to 18 digits"></label>
+      <label>IFSC code<input id="ifsc" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="HDFC0001234" maxlength="11"></label>
+      <p class="note">Not every UPI app accepts account and IFSC payments. Test with ₹1 before using it.</p>
+    </div>
     <fieldset><legend>Icon</legend><div id="icons"></div></fieldset>
     <p class="err" id="addErr" role="alert"></p>
     <button class="go" id="saveBtn">Save account</button>
