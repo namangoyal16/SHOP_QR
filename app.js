@@ -1,4 +1,10 @@
 const $ = id => document.getElementById(id);
+// A payee is either a UPI ID (name@bank) or a bank account + IFSC, which UPI accepts as 1234567890@IFSC0001234.ifsc.npci.upi
+const VPA_RE = /^[\w.\-]{2,}@[A-Za-z][A-Za-z0-9]+$/;
+const BANK_RE = /^(\d{9,18})@([A-Z]{4}0[A-Z0-9]{6})\.ifsc\.npci\.upi$/;
+const validPayee = v => typeof v === 'string' && (VPA_RE.test(v) || BANK_RE.test(v));
+// Cards show only the last 4 digits of a bank account number
+const shown = a => { const m = BANK_RE.exec(a.vpa); return m ? 'A/c ••••' + m[1].slice(-4) + ' · ' + m[2] : a.vpa; };
 const KEY = 'shopqr.v2';
 let data = { accounts: [], last: 0 };
 try { data = Object.assign(data, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
@@ -26,7 +32,7 @@ addEventListener('popstate', e => show(e.state?.view || 'accounts'));
 
 function drawChosen() {
   const a = data.accounts[data.last];
-  const text = el('span', a.label, 'grow'); text.append(el('small', a.vpa));
+  const text = el('span', a.label, 'grow'); text.append(el('small', shown(a)));
   $('chosen').replaceChildren(iconFor(a.icon), text);
   tint($('chosen'), a.icon);
 }
@@ -74,7 +80,7 @@ function drawAccounts() {
   $('accts').dataset.count = Math.min(data.accounts.length, 4);
   $('accts').replaceChildren(...data.accounts.map((a, i) => {
     const b = el('button', null, 'acct'); b.type = 'button';
-    const text = el('span', a.label); text.append(el('small', a.vpa));
+    const text = el('span', a.label); text.append(el('small', shown(a)));
     b.append(iconFor(a.icon), text);
     tint(b, a.icon);
     b.onclick = () => {
@@ -94,7 +100,7 @@ function drawAccounts() {
       if (i < data.last) data.last--;
       save(); drawAccounts();
     };
-    const text = el('span', a.label, 'grow'); text.append(el('small', a.vpa));
+    const text = el('span', a.label, 'grow'); text.append(el('small', shown(a)));
     const edit = el('button', 'Edit'); edit.type = 'button';
     edit.onclick = () => startEdit(i);
     const arrow = (symbol, step, name) => {
@@ -171,9 +177,13 @@ $('loginForm').onsubmit = async e => {
 };
 
 let editing = null; // index of the account being edited
+function setMode() {
+  const bank = document.querySelector('input[name=mode]:checked').value === 'bank';
+  $('upiBox').hidden = bank; $('bankBox').hidden = !bank;
+}
 function resetForm() {
   editing = null;
-  $('addForm').reset(); $('addErr').textContent = '';
+  $('addForm').reset(); setMode(); $('addErr').textContent = '';
   $('formTitle').textContent = 'Add account';
   $('saveBtn').textContent = 'Save account';
   $('cancelEdit').hidden = true;
@@ -182,7 +192,11 @@ function startEdit(i) {
   resetForm();
   editing = i;
   const a = data.accounts[i];
-  $('label').value = a.label; $('payee').value = a.payee; $('vpa').value = a.vpa;
+  $('label').value = a.label; $('payee').value = a.payee;
+  const m = BANK_RE.exec(a.vpa);
+  document.querySelector('input[name=mode][value="' + (m ? 'bank' : 'upi') + '"]').checked = true;
+  if (m) { $('acctNo').value = m[1]; $('ifsc').value = m[2]; } else $('vpa').value = a.vpa;
+  setMode();
   document.querySelector('input[name=icon][value="' + (ICONS[a.icon] ? a.icon : 'bank') + '"]').checked = true;
   $('formTitle').textContent = 'Edit account';
   $('saveBtn').textContent = 'Save changes';
@@ -190,12 +204,23 @@ function startEdit(i) {
   $('addForm').scrollIntoView();
 }
 $('cancelEdit').onclick = resetForm;
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = setMode);
 
 $('addForm').onsubmit = e => {
   e.preventDefault();
-  const label = $('label').value.trim(), payee = $('payee').value.trim(), vpa = $('vpa').value.trim();
+  const label = $('label').value.trim(), payee = $('payee').value.trim();
+  const bank = document.querySelector('input[name=mode]:checked').value === 'bank';
   if (!label || !payee) return $('addErr').textContent = 'Fill in the label and the name.';
-  if (!/^[\w.\-]{2,}@[A-Za-z][A-Za-z0-9]+$/.test(vpa)) return $('addErr').textContent = 'That is not a UPI ID. It looks like name@bank.';
+  let vpa;
+  if (bank) {
+    const no = $('acctNo').value.replace(/\s/g, ''), ifsc = $('ifsc').value.trim().toUpperCase();
+    if (!/^\d{9,18}$/.test(no)) return $('addErr').textContent = 'Account number should be 9 to 18 digits.';
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return $('addErr').textContent = 'IFSC has 11 characters, like HDFC0001234.';
+    vpa = no + '@' + ifsc + '.ifsc.npci.upi';
+  } else {
+    vpa = $('vpa').value.trim();
+    if (!VPA_RE.test(vpa)) return $('addErr').textContent = 'That is not a UPI ID. It looks like name@bank.';
+  }
   const icon = document.querySelector('input[name=icon]:checked').value;
   if (editing === null) data.accounts.push({ label, payee, vpa, icon });
   else data.accounts[editing] = { label, payee, vpa, icon };
@@ -221,7 +246,7 @@ $('import').onchange = async e => {
   if (!file) return;
   try {
     const list = JSON.parse(await file.text());
-    const ok = Array.isArray(list) && list.length && list.every(x => x && typeof x.label === 'string' && typeof x.payee === 'string' && /^[\w.\-]{2,}@[A-Za-z][A-Za-z0-9]+$/.test(x.vpa));
+    const ok = Array.isArray(list) && list.length && list.every(x => x && typeof x.label === 'string' && typeof x.payee === 'string' && validPayee(x.vpa));
     if (!ok) throw new Error('bad file');
     data.accounts = list.map(({ label, payee, vpa, icon }) => ({ label, payee, vpa, icon }));
     data.last = 0; resetForm(); drawAccounts();
