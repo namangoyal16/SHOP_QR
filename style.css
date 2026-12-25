@@ -117,3 +117,10 @@ body{background:var(--bg)}
 .ticket{background:#fff;color:#111}
 .accts .acct,.chosen,.card,.pad{box-shadow:0 2px 12px #0000000d}
 
+
+.modes{display:flex;gap:8px;flex-wrap:wrap}.modes legend{width:100%}
+.mode{flex:1;position:relative;cursor:pointer}.mode input{position:absolute;opacity:0}
+.mode span{display:block;text-align:center;padding:11px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--fg)}
+.mode:has(:checked) span{background:var(--card);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);font-weight:600}
+.mode:has(:focus-visible) span{outline:3px solid #ff9f1c}
+#bankBox{display:flex;flex-direction:column;gap:12px}#bankBox[hidden]{display:none}
